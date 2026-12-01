@@ -1,11 +1,11 @@
-from brain import MerchantBrain, SprintBrain, SurvivalBrain
-from game import Game
-from game_map import DIFFICULTIES, GameMap
-from player import PLAYER_TYPES, Player
-from vision import Binoculars, Cautious, FarSight, Focused, KeenEyed
+import sys
 
-VISIONS = {"focused": Focused, "cautious": Cautious, "keen-eyed": KeenEyed, "far-sight": FarSight}
-BRAINS = {"survival": SurvivalBrain, "sprint": SprintBrain, "merchant": MerchantBrain}
+from brain import BRAINS
+from game import GameSetup
+from game_map import DIFFICULTIES
+from gui import run_gui
+from player import PLAYER_TYPES
+from vision import VISIONS
 
 
 def ask(label, options, default):
@@ -22,16 +22,26 @@ def ask_int(label, default):
             return int(answer)
 
 
-def main():
-    width, height = ask_int("Map width", 20), ask_int("Map height", 10)
-    difficulty = ask("Difficulty", DIFFICULTIES, "medium")
-    player_type = ask("Player", PLAYER_TYPES, "hiker")
-    vision = VISIONS[ask("Vision", VISIONS, "keen-eyed")]()
-    if ask("Binoculars", ("y", "n"), "n") == "y":
-        vision = Binoculars(vision)
-    brain = BRAINS[ask("Brain", BRAINS, "survival")]()
+def play_in_console():
+    setup = GameSetup(
+        width=ask_int("Map width", 20),
+        height=ask_int("Map height", 10),
+        difficulty=ask("Difficulty", DIFFICULTIES, "medium"),
+        player_type=ask("Player", PLAYER_TYPES, "hiker"),
+        vision=ask("Vision", VISIONS, "keen-eyed"),
+        binoculars=ask("Binoculars", ("y", "n"), "n") == "y",
+        brain=ask("Brain", BRAINS, "survival"),
+    )
     print()
-    Game(GameMap(width, height, difficulty), Player(*PLAYER_TYPES[player_type], vision, brain)).play()
+    setup.build_game().play()
+
+
+def main():
+    """Opens the GUI; run `python main.py --console` for the text version."""
+    if "--console" in sys.argv:
+        play_in_console()
+    else:
+        run_gui()
 
 
 if __name__ == "__main__":

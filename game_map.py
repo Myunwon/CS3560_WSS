@@ -18,30 +18,31 @@ class Cell:
 
 
 class GameMap:
-    def __init__(self, width, height, difficulty):
+    def __init__(self, width, height, difficulty, seed=None):
         d = DIFFICULTIES[difficulty]
-        self.width, self.height = width, height
-        seeds = [(random.randrange(width), random.randrange(height),
-                TERRAINS[random.choices(NAMES, d["weights"])[0]])
-                 for _ in range(max(1, width * height // 15))]
+        self.width, self.height, self.seed = width, height, seed
+        self.rng = rng = random.Random(seed)  # the same seed always builds the same map
+        regions = [(rng.randrange(width), rng.randrange(height),
+                    TERRAINS[rng.choices(NAMES, d["weights"])[0]])
+                   for _ in range(max(1, width * height // 15))]
 
         def terrain_at(x, y):
             if x == 0:
                 return TERRAINS["plains"]
-            return min(seeds, key=lambda s: (s[0] - x) ** 2 + (s[1] - y) ** 2)[2]
+            return min(regions, key=lambda s: (s[0] - x) ** 2 + (s[1] - y) ** 2)[2]
 
         self.grid = [[Cell(terrain_at(x, y)) for x in range(width)] for y in range(height)]
         for row in self.grid:
             for cell in row[1:]:
                 self._populate(cell, d)
 
-    @staticmethod
-    def _populate(cell, d):
-        if random.random() < d["traders"]:
-            cell.trader = random.choice((FairTrader, GreedyTrader, ImpatientTrader))()
-        elif random.random() < d["items"]:
-            kind, odds = random.choice(((FoodBonus, 0.3), (WaterBonus, 0.4), (GoldBonus, 0)))
-            repeating = random.random() < odds
+    def _populate(self, cell, d):
+        rng = self.rng
+        if rng.random() < d["traders"]:
+            cell.trader = rng.choice((FairTrader, GreedyTrader, ImpatientTrader))()
+        elif rng.random() < d["items"]:
+            kind, odds = rng.choice(((FoodBonus, 0.3), (WaterBonus, 0.4), (GoldBonus, 0)))
+            repeating = rng.random() < odds
             amount = 4 if repeating else 5 if kind is GoldBonus else 10
             cell.items.append(kind(amount, repeating))
 

@@ -1,11 +1,13 @@
 import unittest
 
+from brain import SurvivalBrain
+from game import Game
 from game_map import GameMap
 from items import FoodBonus
 from player import Player
 from terrain import TERRAINS
 from traders import GreedyTrader, ImpatientTrader, Offer
-from vision import Focused
+from vision import Focused, KeenEyed
 
 
 def make_player():
@@ -59,6 +61,23 @@ class WSSTests(unittest.TestCase):
         for y in range(6):
             cell = m.cell(0, y)
             self.assertEqual((cell.terrain.name, cell.items, cell.trader), ("plains", [], None))
+
+    def test_same_seed_builds_same_map(self):
+        a, b = GameMap(12, 6, "medium", seed=42), GameMap(12, 6, "medium", seed=42)
+        self.assertEqual([[c.terrain.name for c in row] for row in a.grid],
+                         [[c.terrain.name for c in row] for row in b.grid])
+
+    def test_step_records_turn_and_reason(self):
+        game = Game(GameMap(12, 6, "easy", seed=1), Player(40, 40, 40, KeenEyed(), SurvivalBrain()))
+        record = game.step()
+        self.assertEqual((record.turn, len(game.history)), (1, 2))
+        self.assertTrue(record.reason)
+
+    def test_game_runs_to_an_outcome(self):
+        game = Game(GameMap(12, 6, "hard", seed=3), Player(40, 40, 40, KeenEyed(), SurvivalBrain()))
+        while not game.done:
+            game.step()
+        self.assertEqual(game.history[-1].outcome, game.outcome)
 
 
 if __name__ == "__main__":

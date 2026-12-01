@@ -7,6 +7,7 @@ class Path:
     move_cost: int
     water_cost: int
     food_cost: int
+    target: tuple = None  # the square this path ends on
 
 
 def _sign(n):
@@ -22,6 +23,10 @@ class Vision:
             if game_map.in_bounds(x, y):
                 yield x, y
 
+    def visible(self, pos, game_map):
+        """List of the in-bounds squares this vision sees from `pos`."""
+        return list(self._visible(pos, game_map))
+
     @staticmethod
     def path_to(pos, target, game_map):
         (x, y), moves, cost = pos, [], [0, 0, 0]
@@ -31,7 +36,7 @@ class Vision:
             moves.append((dx, dy))
             t = game_map.cell(x, y).terrain
             cost = [cost[0] + t.move, cost[1] + t.water, cost[2] + t.food]
-        return Path(moves, *cost)
+        return Path(moves, *cost, target)
 
     @staticmethod
     def _has(cell, kind):
@@ -79,3 +84,6 @@ class Binoculars(Vision):
     def __init__(self, inner):
         far = max(dx for dx, _ in inner.offsets)
         self.offsets = inner.offsets + [(far + 1, dy) for dx, dy in inner.offsets if dx == far]
+
+
+VISIONS = {"focused": Focused, "cautious": Cautious, "keen-eyed": KeenEyed, "far-sight": FarSight}
